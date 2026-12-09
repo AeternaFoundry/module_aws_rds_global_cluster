@@ -15,6 +15,10 @@ Optional:
     - storage_encrypted
     - tags
     - tags_all
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - update (optional)
 EOT
 
   type = map(object({
@@ -30,7 +34,20 @@ EOT
     storage_encrypted            = optional(bool)
     tags                         = optional(map(string))
     tags_all                     = optional(map(string))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      update = optional(string)
+    }))
   }))
-  # Note: 6 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  validation {
+    condition = alltrue([
+      for k, v in var.rds_global_clusters : (
+        v.engine_lifecycle_support == null || (contains(["open-source-rds-extended-support", "open-source-rds-extended-support-disabled"], v.engine_lifecycle_support))
+      )
+    ])
+    error_message = "must be one of: \"open-source-rds-extended-support\", \"open-source-rds-extended-support-disabled\""
+  }
+  # Note: 5 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
